@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>عماد شحت — ZERO X5</title>
+<meta name="description" content="عماد شحت — ZERO X5. نظام رقمي شخصي حي، منظم كبرج من الطوابق والوحدات، يجمع الذكاء الاصطناعي والتصميم والتصوير والتجريب.">
+<meta property="og:title" content="عماد شحت — ZERO X5">
+<meta property="og:description" content="نظام رقمي شخصي حي متعدد الطوابق: الذكاء الاصطناعي، التصميم، التصوير، والأرشيف الإبداعي.">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Tajawal:wght@300;400;500;700&family=Sora:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============ ICON SYSTEM (custom symbol sprite, one shared visual grammar) ============ -->
+<svg style="display:none" aria-hidden="true">
+  <defs>
+    <symbol id="icon-sound-on" viewBox="0 0 24 24"><path class="icon" d="M4 9v6h4l5 4V5L8 9H4Z"/><path class="icon" d="M16.5 8.5a5 5 0 0 1 0 7"/><path class="icon" d="M19 6a9 9 0 0 1 0 12"/></symbol>
+    <symbol id="icon-sound-off" viewBox="0 0 24 24"><path class="icon" d="M4 9v6h4l5 4V5L8 9H4Z"/><path class="icon" d="M16 9l5 6M21 9l-5 6"/></symbol>
+  </defs>
+</svg>
+
+<!-- ============ EXIT SIGNAL (non-blocking departure flash) ============ -->
+<div class="exit-flash" id="exitFlash" aria-hidden="true"></div>
+
+<!-- ============ NAVIGATION TRANSITION (floor-change choreography) ============ -->
+<div class="nav-transition" id="navTransition" aria-hidden="true">
+  <span class="nav-transition-line"></span>
+</div>
+
+<!-- ============ MASTER AUDIO CONTROL ============ -->
+<button class="audio-toggle" id="audioToggle" type="button" aria-pressed="false" aria-label="تفعيل صوت النظام">
+  <svg class="icon icon-on" aria-hidden="true"><use href="#icon-sound-on"></use></svg>
+  <svg class="icon icon-off" aria-hidden="true"><use href="#icon-sound-off"></use></svg>
+</button>
+
+<!-- ============ ENTRY SEQUENCE ============ -->
+<div class="entry" id="entry" aria-hidden="false">
+  <canvas class="entry-canvas" id="entryCanvas" aria-hidden="true"></canvas>
+  <div class="entry-core">
+    <span class="entry-mark">ZERO X5</span>
+    <div class="entry-bar"><span id="entryBarFill"></span></div>
+    <span class="entry-status" id="entryStatus">تهيئة النظام</span>
+  </div>
+  <button class="entry-skip" id="entrySkip">تخطي</button>
+</div>
+<script>
+/* ---------- ENTRY FAILSAFE ----------
+   Runs immediately (does not wait for script.js), so the initialization
+   screen can NEVER trap the visitor even if the main script fails to
+   load, throws an error, or hangs. This is a safety net only — the
+   normal entry animation/timing logic still lives in script.js. */
+(function () {
+  var entered = false;
+
+  function enterSite() {
+    if (entered) return;
+    entered = true;
+    var entry = document.getElementById("entry");
+    if (entry) {
+      entry.classList.add("is-hidden");
+      entry.setAttribute("aria-hidden", "true");
+    }
+    document.body.style.overflow = "";
+  }
+
+  // Exposed so script.js can trigger/share the same "finish" logic.
+  window.__enterSite = enterSite;
+
+  // Absolute fallback: whatever happens elsewhere on the page, the
+  // main site is guaranteed to become visible within a few seconds.
+  window.__entryFallbackTimer = window.setTimeout(enterSite, 4000);
+
+  // Bind skip immediately — this does not depend on script.js executing
+  // successfully, so it always works even if something else on the
+  // page throws an error.
+  var skipBtn = document.getElementById("entrySkip");
+  if (skipBtn) {
+    skipBtn.addEventListener("click", enterSite);
+    skipBtn.addEventListener("touchend", function (e) {
+      e.preventDefault();
+      enterSite();
+    }, { passive: false });
+  }
+
+  // Extra safety net for browsers/situations where script.js never runs.
+  window.addEventListener("load", function () {
+    window.setTimeout(enterSite, 4000);
+  });
+})();
+</script>
+
+<!-- ============ LIVING BACKGROUND ============ -->
+<canvas class="bg-canvas" id="bgCanvas" aria-hidden="true"></canvas>
+
+<!-- ============ SPATIAL NAV RAIL (desktop) ============ -->
+<nav class="rail" id="rail" aria-label="التنقل بين طوابق النظام">
+  <a href="#base" class="rail-node" data-rail data-target="base">
+    <span class="rail-dot"></span><span class="rail-label">القاعدة</span>
+  </a>
+  <div class="rail-line" aria-hidden="true"><span class="rail-line-fill" id="railFill"></span></div>
+  <a href="#floor-01" class="rail-node" data-rail data-target="floor-01">
+    <span class="rail-dot"></span><span class="rail-label">01 — الأساس</span>
+  </a>
+  <a href="#floor-02" class="rail-node" data-rail data-target="floor-02">
+    <span class="rail-dot"></span><span class="rail-label">02 — العقل</span>
+  </a>
+  <a href="#floor-03" class="rail-node" data-rail data-target="floor-03">
+    <span class="rail-dot"></span><span class="rail-label">03 — الشكل والعدسة</span>
+  </a>
+  <a href="#floor-04" class="rail-node" data-rail data-target="floor-04">
+    <span class="rail-dot"></span><span class="rail-label">04 — الأرشيف</span>
+  </a>
+  <a href="#peak" class="rail-node" data-rail data-target="peak">
+    <span class="rail-dot"></span><span class="rail-label">القمة — الإشارة</span>
+  </a>
+</nav>
+
+<!-- ============ MOBILE ORIENTATION BAR ============ -->
+<div class="mbar" id="mbar">
+  <button class="mbar-toggle" id="mbarToggle" aria-expanded="false" aria-controls="mbarSheet">
+    <span class="mbar-current" id="mbarCurrent">القاعدة</span>
+    <span class="mbar-icon" aria-hidden="true">⌄</span>
+  </button>
+</div>
+<div class="mbar-sheet" id="mbarSheet" aria-hidden="true">
+  <a href="#base" data-rail data-mobile data-target="base">القاعدة</a>
+  <a href="#floor-01" data-rail data-mobile data-target="floor-01">01 — الأساس</a>
+  <a href="#floor-02" data-rail data-mobile data-target="floor-02">02 — العقل</a>
+  <a href="#floor-03" data-rail data-mobile data-target="floor-03">03 — الشكل والعدسة</a>
+  <a href="#floor-04" data-rail data-mobile data-target="floor-04">04 — الأرشيف</a>
+  <a href="#peak" data-rail data-mobile data-target="peak">القمة — الإشارة</a>
+</div>
+
+<main id="mainContent">
+
+  <!-- ============ BASE / HERO ============ -->
+  <section class="base" id="base">
+    <div class="base-grid">
+      <div class="base-eyebrow">
+        <span class="pulse-dot" aria-hidden="true"></span>
+        نظام رقمي شخصي — قيد التشغيل
+      </div>
+      <h1 class="base-title">
+        <span class="base-title-ar">عماد شحت</span>
+        <span class="base-title-en">EMAD AL‑SHEHAT / ZERO X5</span>
+      </h1>
+      <p class="base-intro">
+        هذا الموقع ليس صفحة، بل بنية حيّة على شكل برج رقمي: قاعدة، وطوابق، وفي كل طابق
+        ثلاث وحدات. كل وحدة تمثّل جزءًا حقيقيًا من العمل والتفكير — من الذكاء الاصطناعي
+        إلى التصوير. انزل عبر الطوابق لاكتشافها.
+      </p>
+      <a class="base-cta" href="#floor-01" data-rail data-target="floor-01">
+        <span>ادخل إلى الطابق الأول</span>
+        <span class="base-cta-arrow" aria-hidden="true">↓</span>
+      </a>
+    </div>
+    <div class="base-readout" aria-hidden="true">
+      <span>BASE</span><span class="readout-sep">/</span><span id="readoutFloors">04</span>
+      <span class="readout-sep">FLOORS</span><span class="readout-sep">·</span><span>12</span>
+      <span class="readout-sep">UNITS</span>
+    </div>
+  </section>
+
+  <!-- ============ FLOOR 01 — FOUNDATION ============ -->
+  <section class="floor floor-01" id="floor-01">
+    <header class="floor-head">
+      <span class="floor-num">01</span>
+      <div>
+        <h2>الأساس</h2>
+        <span class="floor-en">FOUNDATION</span>
+      </div>
+    </header>
+    <div class="floor-01-units" id="unitsFloor01"><!-- injected --></div>
+  </section>
+
+  <!-- ============ FLOOR 02 — MIND ============ -->
+  <section class="floor floor-02" id="floor-02">
+    <header class="floor-head">
+      <span class="floor-num">02</span>
+      <div>
+        <h2>العقل</h2>
+        <span class="floor-en">MIND</span>
+      </div>
+      <p class="floor-desc">ثلاث وحدات تفكير — افتح أي واحدة لتوسيعها.</p>
+    </header>
+    <div class="floor-02-units" id="unitsFloor02"><!-- injected --></div>
+  </section>
+
+  <!-- ============ FLOOR 03 — FORM & LENS ============ -->
+  <section class="floor floor-03" id="floor-03">
+    <header class="floor-head">
+      <span class="floor-num">03</span>
+      <div>
+        <h2>الشكل والعدسة</h2>
+        <span class="floor-en">FORM &amp; LENS</span>
+      </div>
+    </header>
+
+    <div class="unit unit-design" id="unitDesign"><!-- injected --></div>
+
+    <div class="unit unit-photo">
+      <div class="unit-label"><span class="unit-tag">وحدة 02</span><h3>التصوير الفوتوغرافي</h3></div>
+      <div class="photo-gallery" id="photoGallery"><!-- injected --></div>
+    </div>
+
+    <div class="unit unit-lab">
+      <div class="unit-label"><span class="unit-tag">وحدة 03</span><h3>تجارب رقمية</h3></div>
+      <div class="lab-list" id="labList"><!-- injected --></div>
+    </div>
+  </section>
+
+  <!-- ============ LIGHTBOX ============ -->
+  <div class="lightbox" id="lightbox" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="lightbox-backdrop" data-close-lightbox></div>
+    <button class="lightbox-close" data-close-lightbox aria-label="إغلاق">✕</button>
+    <button class="lightbox-nav lightbox-prev" id="lightboxPrev" aria-label="السابق">←</button>
+    <figure class="lightbox-figure">
+      <img id="lightboxImg" src="" alt="">
+      <figcaption id="lightboxCaption"></figcaption>
+    </figure>
+    <button class="lightbox-nav lightbox-next" id="lightboxNext" aria-label="التالي">→</button>
+  </div>
+
+  <!-- ============ FLOOR 04 — ARCHIVE ============ -->
+  <section class="floor floor-04" id="floor-04">
+    <header class="floor-head">
+      <span class="floor-num">04</span>
+      <div>
+        <h2>الأرشيف</h2>
+        <span class="floor-en">ARCHIVE</span>
+      </div>
+    </header>
+
+    <div class="unit unit-work">
+      <div class="unit-label"><span class="unit-tag">وحدة 01</span><h3>أعمال مختارة</h3></div>
+      <div class="work-list" id="workList"><!-- injected --></div>
+    </div>
+
+    <div class="archive-split">
+      <div class="unit unit-journal">
+        <div class="unit-label"><span class="unit-tag">وحدة 02</span><h3>يوميات ومقالات</h3></div>
+        <div class="journal-list" id="journalList"><!-- injected --></div>
+      </div>
+      <div class="unit unit-timeline">
+        <div class="unit-label"><span class="unit-tag">وحدة 03</span><h3>المسار الزمني</h3></div>
+        <div class="timeline" id="timeline"><!-- injected --></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CASE STUDY MODAL ============ -->
+  <div class="case-modal" id="caseModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="caseModalTitle">
+    <div class="case-modal-backdrop" data-close-modal></div>
+    <div class="case-modal-panel">
+      <button class="case-modal-close" data-close-modal aria-label="إغلاق">✕</button>
+      <div class="case-modal-content" id="caseModalContent"><!-- injected --></div>
+    </div>
+  </div>
+
+  <!-- ============ PEAK — SIGNAL ============ -->
+  <section class="peak" id="peak">
+    <canvas class="peak-canvas" id="peakCanvas" aria-hidden="true"></canvas>
+    <div class="peak-inner">
+      <span class="floor-num peak-num">القمة</span>
+      <h2 class="peak-title">الإشارة تخرج من هنا</h2>
+      <p class="peak-sub">قناة تواصل مباشرة، ونقاط الحضور الرقمي — كلها تُبث من قمة النظام.</p>
+
+      <div class="presence-grid" id="presenceGrid"><!-- injected --></div>
+
+      <a class="peak-email" id="peakEmail" href="mailto:hello@example.com">hello@example.com</a>
+
+      <form class="peak-form" id="contactForm">
+        <div class="form-row">
+          <label for="cf-name">الاسم</label>
+          <input type="text" id="cf-name" name="name" autocomplete="name" required>
+        </div>
+        <div class="form-row">
+          <label for="cf-email">البريد الإلكتروني</label>
+          <input type="email" id="cf-email" name="email" autocomplete="email" required>
+        </div>
+        <div class="form-row">
+          <label for="cf-message">الرسالة</label>
+          <textarea id="cf-message" name="message" rows="4" required></textarea>
+        </div>
+        <button type="submit" class="form-submit">إرسال الإشارة</button>
+        <p class="form-note" id="formNote" role="status"></p>
+      </form>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span>عماد شحت — ZERO X5</span>
+    <span id="footerYear"></span>
+  </div>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>
